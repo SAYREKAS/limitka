@@ -30,6 +30,22 @@ enum Strings {
     static let skipWeekendsShort = pick("Без вихідних", "No weekends")
     static let weeklyPace = pick("Темп тижня", "Weekly pace")
 
+    static func loginItemRefused(on: Bool) -> String {
+        on ? pick("macOS не дозволила запуск під час входу", "macOS did not allow launch at login")
+            : pick("macOS не вимкнула запуск під час входу", "macOS did not turn off launch at login")
+    }
+    static let loginItemNeedsApproval = pick(
+        "Його вимкнено в системі. Увімкніть Limitka в елементах входу.",
+        "It is turned off in the system. Turn on Limitka in Login Items.")
+    static let loginItemIsOld = pick(
+        "Найчастіше macOS пам'ятає іншу копію Limitka. Приберіть Limitka зі списку елементів входу кнопкою «−» і додайте її з папки «Програми» кнопкою «+».",
+        "Most often macOS remembers another copy of Limitka. Remove Limitka from the login items with “−”, then add it from Applications with “+”.")
+    static let loginItemStays = pick(
+        "Приберіть Limitka зі списку елементів входу кнопкою «−».",
+        "Remove Limitka from the login items with “−”.")
+    static let openLoginItems = pick("Відкрити елементи входу", "Open Login Items")
+    static let cancel = pick("Скасувати", "Cancel")
+
     static let general = pick("Загальні", "General")
     static let alerts = pick("Сповіщення", "Notifications")
     static let alertsBlocked = pick("Сповіщення Limitka вимкнено в macOS.",

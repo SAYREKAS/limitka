@@ -49,7 +49,10 @@ mkdir -p "$APP/Contents/Resources"
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Limitka.icns"
 
 # The hardened runtime stops other programs from injecting code into the app.
-codesign --force --options runtime --sign - "$APP"
+# Without an Apple certificate macOS knows a build only by its hash, and refuses to launch
+# another copy at login. The fixed requirement lets it recognise every build of Limitka.
+codesign --force --options runtime --sign - \
+  -r='designated => identifier "io.github.limitka"' "$APP"
 echo "Built $APP"
 
 if [ "$MODE" = "--install" ]; then

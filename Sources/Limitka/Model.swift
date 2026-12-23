@@ -162,12 +162,18 @@ final class Model: ObservableObject {
     }
 
     func setLaunchAtLogin(_ on: Bool) {
-        do {
-            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-        } catch {
-            NSAlert(error: error).runModal()
-        }
+        // The errors only say "Operation not permitted", so the result tells what happened.
+        if on { try? SMAppService.mainApp.register() } else { try? SMAppService.mainApp.unregister() }
         refreshLaunchAtLogin()
+        guard launchAtLogin != on else { return }
+
+        let alert = NSAlert()
+        alert.messageText = Strings.loginItemRefused(on: on)
+        alert.informativeText = SMAppService.mainApp.status == .requiresApproval
+            ? Strings.loginItemNeedsApproval : on ? Strings.loginItemIsOld : Strings.loginItemStays
+        alert.addButton(withTitle: Strings.openLoginItems)
+        alert.addButton(withTitle: Strings.cancel)
+        if alert.runModal() == .alertFirstButtonReturn { SMAppService.openSystemSettingsLoginItems() }
     }
 
     /// It can also be changed in System Settings.
