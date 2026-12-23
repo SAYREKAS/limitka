@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels the older run.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Show versions
+        run: sw_vers && swift --version
+
+      - name: Test
+        run: swift test
+
+      - name: Build Limitka.app
+        run: UNIVERSAL=1 ./scripts/build-app.sh
+
+      - name: Check the bundle
+        run: |
+          plutil -lint build/Limitka.app/Contents/Info.plist
+          codesign --verify --strict build/Limitka.app
+
+      - name: Check that the app starts
+        run: |
+          build/Limitka.app/Contents/MacOS/Limitka &
+          pid=$!
+          sleep 8
+          kill -0 "$pid"
+          kill "$pid"
+
+      - name: Pack
+        run: ./scripts/make-dmg.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Limitka
+          path: build/Limitka.dmg
+          retention-days: 14

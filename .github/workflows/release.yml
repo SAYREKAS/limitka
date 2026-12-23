@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+# Only the publish job may write to the repository. Tests and the build cannot.
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Read the version from the tag
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The tag must look like v1.2.3, not $TAG"
+            exit 1
+          fi
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: swift test
+
+      - name: Build for Apple silicon and Intel
+        run: |
+          UNIVERSAL=1 ./scripts/build-app.sh
+          codesign --verify --strict build/Limitka.app
+          lipo build/Limitka.app/Contents/MacOS/Limitka -verify_arch arm64
+          lipo build/Limitka.app/Contents/MacOS/Limitka -verify_arch x86_64
+          ./scripts/make-dmg.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Limitka
+          path: build/Limitka.dmg
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: Limitka
+          path: build
+
+      - name: Publish the release
+        run: |
+          VERSION=${TAG#v}
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --verify-tag --title "Limitka $VERSION" --generate-notes
+          gh release upload "$TAG" build/Limitka.dmg --clobber
+
+      - name: Update the Homebrew cask
+        run: |
+          VERSION=${TAG#v}
+          sha=$(shasum -a 256 build/Limitka.dmg | cut -d ' ' -f 1)
+          git switch main
+          ./scripts/write-cask.sh "$VERSION" "$sha"
+          git add Casks/limitka.rb
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update the Homebrew cask to $VERSION"
+          git push origin main
