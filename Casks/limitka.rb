@@ -1,6 +1,6 @@
 cask "limitka" do
-  version "0.1.1"
-  sha256 "d82eba797c2ef2b1be7676dc2189bf03291aa53f8c8b6febd9253f7bee0ff378"
+  version "0.1.2"
+  sha256 "254168ac0f488540072869b5fdea53d58c310b3d1c1e4fa98d02958e09f193df"
 
   url "https://github.com/SAYREKAS/limitka/releases/download/v#{version}/Limitka.dmg"
   name "Limitka"
