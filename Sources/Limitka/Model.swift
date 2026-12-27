@@ -1,5 +1,6 @@
 import AppKit
 import LimitkaCore
+import Network
 import ServiceManagement
 import SwiftUI
 
@@ -26,6 +27,8 @@ final class Model: ObservableObject {
     private var lastAttempt = Date.distantPast
     /// How many updates in a row have brought no limits.
     private var failures = 0
+    private let network = NWPathMonitor()
+    private var isOnline = true
 
     private var updateInterval: TimeInterval {
         // kCGAnyInputEventType, which has no name in Swift.
@@ -43,6 +46,12 @@ final class Model: ObservableObject {
 
         updateMinutes = max(updateMinutes, Schedule.choices[0])
 
+        network.pathUpdateHandler = { @Sendable [weak self] path in
+            let isOnline = path.status != .unsatisfied
+            Task { @MainActor in self?.networkChanged(isOnline: isOnline) }
+        }
+        network.start(queue: .global(qos: .utility))
+
         // The model lives as long as the app, so nothing has to stop these loops.
         Task {
             // Without a network the limits look refused, so the wait starts over after sleep.
@@ -52,9 +61,16 @@ final class Model: ObservableObject {
             }
         }
         Task {
+            // New numbers as soon as somebody can see them again.
+            for await _ in NSWorkspace.shared.notificationCenter
+                .notifications(named: NSWorkspace.screensDidWakeNotification).map({ _ in () }) {
+                refresh()
+            }
+        }
+        Task {
             while true {
                 tick()
-                try? await Task.sleep(for: .seconds(15), tolerance: .seconds(3))
+                try? await Task.sleep(for: .seconds(60), tolerance: .seconds(6))
             }
         }
     }
@@ -62,12 +78,29 @@ final class Model: ObservableObject {
     private func tick() {
         now = Date()
         notifier.checkResets(now: now)
+        updateIfDue()
+    }
+
+    private func updateIfDue() {
+        guard Schedule.asksByItself(isOnline: isOnline,
+                                    isScreenAsleep: CGDisplayIsAsleep(CGMainDisplayID()) != 0,
+                                    hasAlerts: notifier.settings.isAnyOn) else { return }
         update(ifOlderThan: updateInterval)
+    }
+
+    private func networkChanged(isOnline: Bool) {
+        guard isOnline != self.isOnline else { return }
+        self.isOnline = isOnline
+        guard isOnline else { return }
+        // What failed without a network says nothing about the next try.
+        failures = min(failures, 1)
+        updateIfDue()
     }
 
     /// Called when the menu or the window opens.
     func refresh() {
         now = Date()
+        guard isOnline else { return }
         update(ifOlderThan: failure == .unavailable ? Schedule.firstRetry : Schedule.shortestInterval)
     }
 

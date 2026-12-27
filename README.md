@@ -34,7 +34,7 @@ The 5-hour bar is split into hours and the weekly bar into days. The time on the
 ## Features
 
 - **Both limits at a glance.** The menu bar icon shows the same two bars, with the difference next to it if you like.
-- **Updates by itself**, every 5 to 60 minutes and when you open the menu. You don't have to send Claude a message, and it uses no tokens.
+- **Updates by itself**, every 5 to 60 minutes and when you open the menu. You don't have to send Claude a message, and it uses no tokens. To save power it doesn't ask without a network, or while the screen sleeps and notifications are off.
 - **A weekly pace that fits your life.** The target only advances during your active hours, 10:00–22:00 by default, and can leave out weekends. Both switches are right in the menu.
 - **Notifications, if you want them.** At usage thresholds that you choose, when the pace gets too high, when a limit resets, and when much of the week is still unused shortly before the reset.
 - **Native and small.** Swift and system controls, light and dark mode, no third-party code.

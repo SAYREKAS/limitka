@@ -18,6 +18,16 @@ final class ScheduleTests: XCTestCase {
         XCTAssertEqual(Schedule.interval(updateMinutes: 30, isIdle: true), 30 * 60)
     }
 
+    func testDoesNotAskWithoutANetwork() {
+        XCTAssertFalse(Schedule.asksByItself(isOnline: false, isScreenAsleep: false, hasAlerts: true))
+    }
+
+    func testDoesNotAskForASleepingScreenUnlessAlertsAreOn() {
+        XCTAssertTrue(Schedule.asksByItself(isOnline: true, isScreenAsleep: false, hasAlerts: false))
+        XCTAssertFalse(Schedule.asksByItself(isOnline: true, isScreenAsleep: true, hasAlerts: false))
+        XCTAssertTrue(Schedule.asksByItself(isOnline: true, isScreenAsleep: true, hasAlerts: true))
+    }
+
     func testNormalUpdatesAreNotStale() {
         for minutes in Schedule.choices {
             XCTAssertGreaterThan(Schedule.staleAfter(updateMinutes: minutes),

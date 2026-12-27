@@ -19,6 +19,12 @@ public enum Schedule {
         return max(chosen, retry, isIdle ? 15 * 60 : 0)
     }
 
+    /// Whether to ask without the user. There is no point without a network, or while the
+    /// screen sleeps and no notification waits for the numbers.
+    public static func asksByItself(isOnline: Bool, isScreenAsleep: Bool, hasAlerts: Bool) -> Bool {
+        isOnline && (!isScreenAsleep || hasAlerts)
+    }
+
     /// From this age on, the numbers are shown with their time.
     public static func staleAfter(updateMinutes: Int) -> TimeInterval {
         max(20 * 60, 2 * interval(updateMinutes: updateMinutes))
